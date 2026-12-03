@@ -1,9 +1,21 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { AppService } from './app.service'
+import { z } from 'zod'
+
 
 @Module({
-  imports: [],
+  imports: [
+    ConfigModule.forRoot({
+      validationSchema: z.object({
+        NODE_ENV: z
+          .enum(['development', 'production', 'test', 'provision'])
+          .default('development'),
+        PORT: z.coerce.number(),
+      }),
+    }),
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
