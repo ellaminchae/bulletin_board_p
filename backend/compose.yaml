@@ -1,0 +1,15 @@
+name: bulletin_board
+services:
+  postgres:
+    image: postgres:18
+    container_name: board_postgres
+    ports:
+      - "5431:5432"   
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+volumes:
+  postgres_data:
