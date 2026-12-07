@@ -4,4 +4,4 @@ dist/
 *.log
 *.tsbuildinfo
 
-backend/generated/prisma
+backend/src/generated/prisma
