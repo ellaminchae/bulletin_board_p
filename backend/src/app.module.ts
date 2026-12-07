@@ -13,6 +13,7 @@ import { z } from 'zod'
           .enum(['development', 'production', 'test', 'provision'])
           .default('development'),
         PORT: z.coerce.number(),
+        DATABASE_URL: z.url(),
       }),
     }),
   ],
