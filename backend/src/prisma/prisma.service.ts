@@ -1,5 +1,5 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { PrismaClient } from '../generated/prisma/client.js';
+import { PrismaClient } from '@src/generated/prisma/client';
 import { ConfigService } from '@nestjs/config';     //.env의 DB 주소를 꺼낼거임
 import { PrismaPg } from '@prisma/adapter-pg';      //PostgreSQL 어댑터를 만들려고
 

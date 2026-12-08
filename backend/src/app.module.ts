@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { AppController } from './app.controller';
-import { AppService } from './app.service'
+import { AppController } from '@src/app.controller';
+import { AppService } from '@src/app.service'
 import { z } from 'zod'
-import { PrismaModule } from './prisma/prisma.module';
+import { PrismaModule } from '@src/prisma/prisma.module';
 
 
 @Module({
