@@ -4,7 +4,8 @@ import { AppController } from '@src/app.controller';
 import { AppService } from '@src/app.service';
 import { PrismaModule } from '@src/prisma/prisma.module';
 import { appConfigModuleOptions } from '@src/config/appconfigmodule-options';
-
+import { APP_FILTER } from '@nestjs/core';
+import { BulletinBoardExceptionFilter } from './common/bulletinboard-exception.filter';
 
 @Module({
   imports: [
@@ -12,6 +13,9 @@ import { appConfigModuleOptions } from '@src/config/appconfigmodule-options';
     PrismaModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    { provide: APP_FILTER, useClass: BulletinBoardExceptionFilter },
+  ],
 })
 export class AppModule {}
