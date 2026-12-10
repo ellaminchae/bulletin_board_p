@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-
 export const appConfigModuleOptions={
       isGlobal: true,
       envFilePath: '.env',
@@ -11,5 +10,6 @@ export const appConfigModuleOptions={
           .default('development'),
         PORT: z.coerce.number(),
         DATABASE_URL: z.url(),
+        HOST: z.url(),
       }),
     }
