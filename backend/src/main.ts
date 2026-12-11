@@ -12,6 +12,7 @@ async function bootstrap() {
   const configService = app.get(ConfigService); //창구
   const port = configService.getOrThrow<number>('PORT'); //설정값으로 port번호를 변경하려고 변수로 .env에서 포트번호를 전달받는다.
   const host = configService.getOrThrow<string>('HOST'); //swagger 연결 주소
+  const frontUrl = configService.getOrThrow<string>('FRONT_URL');
 
   //swagger 기본 연결
   const config = new DocumentBuilder()
@@ -29,6 +30,7 @@ async function bootstrap() {
   });
 
   app.useGlobalPipes(
+    //파이프 등록
     new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
@@ -37,10 +39,14 @@ async function bootstrap() {
     }),
   );
 
-  app.useGlobalFilters(new BulletinBoardExceptionFilter());
+  app.useGlobalFilters(new BulletinBoardExceptionFilter()); //필터 등록
 
-  app.useGlobalInterceptors(new BulletinBoardSuccessInterceptor());
+  app.useGlobalInterceptors(new BulletinBoardSuccessInterceptor()); //인터셉터 등록
 
-  await app.listen(port);
+  app.enableCors({
+    origin: frontUrl,
+  });
+
+  await app.listen(port); //서버 켜짐
 }
 void bootstrap();

@@ -11,5 +11,6 @@ export const appConfigModuleOptions = {
     PORT: z.coerce.number(),
     DATABASE_URL: z.url(),
     HOST: z.url(),
+    FRONT_URL: z.url(),
   }),
 };
