@@ -8,10 +8,7 @@ import { APP_FILTER } from '@nestjs/core';
 import { BulletinBoardExceptionFilter } from './common/bulletinboard-exception.filter';
 
 @Module({
-  imports: [
-    ConfigModule.forRoot(appConfigModuleOptions),
-    PrismaModule,
-  ],
+  imports: [ConfigModule.forRoot(appConfigModuleOptions), PrismaModule],
   controllers: [AppController],
   providers: [
     AppService,
