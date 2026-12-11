@@ -1,43 +1,54 @@
-import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger, HttpStatus } from "@nestjs/common";
-import { Response, Request } from "express";
-import { BulletinBoardErrorCode, BulletinBoardErrorCodeKey } from "./bulletinboard-error-code";
-import { BulletinBoardException } from "./bulletinboard-exception.class";
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  Logger,
+  HttpStatus,
+} from '@nestjs/common';
+import { Response, Request } from 'express';
+import {
+  BulletinBoardErrorCode,
+  BulletinBoardErrorCodeKey,
+} from './bulletinboard-error-code';
+import { BulletinBoardException } from './bulletinboard-exception.class';
 
 @Catch()
 export class BulletinBoardExceptionFilter implements ExceptionFilter {
-    private readonly logger = new Logger(BulletinBoardExceptionFilter.name);
-    
-    catch(exception: unknown, host:ArgumentsHost) {
-        const ctx = host.switchToHttp();
-        const response = ctx.getResponse<Response>();
-        const request = ctx.getRequest<Request>();
+  private readonly logger = new Logger(BulletinBoardExceptionFilter.name);
 
-        const code = this.toCode(exception);
+  catch(exception: unknown, host: ArgumentsHost) {
+    const ctx = host.switchToHttp();
+    const response = ctx.getResponse<Response>();
+    const request = ctx.getRequest<Request>();
 
-        const { status, message } = BulletinBoardErrorCode[code];
+    const code = this.toCode(exception);
 
-        if (status >= 500) {
-            this.logger.error(
-                `${request.method} ${request.url}`,
-                exception instanceof Error ? exception.stack : String(exception)
-            );
-        }
+    const { status, message } = BulletinBoardErrorCode[code];
 
-        response.status(status).json(
-            { 
-                success: false, 
-                timestamp: new Date().toISOString(),
-                code, 
-                message, 
-            }
-        );
+    if (status >= 500) {
+      this.logger.error(
+        `${request.method} ${request.url}`,
+        exception instanceof Error ? exception.stack : String(exception),
+      );
     }
 
-    private toCode(exception: unknown): BulletinBoardErrorCodeKey {
-        if (exception instanceof BulletinBoardException) return exception.businessCode;
-        if (exception instanceof HttpException) {
-            return exception.getStatus() === HttpStatus.NOT_FOUND ? 'NOT_FOUND' : 'BAD_REQUEST';
-        }
-        return 'INTERNAL_SERVER_ERROR';
+    response.status(status).json({
+      success: false,
+      timestamp: new Date().toISOString(),
+      code,
+      message,
+    });
+  }
+
+  private toCode(exception: unknown): BulletinBoardErrorCodeKey {
+    if (exception instanceof BulletinBoardException)
+      return exception.businessCode;
+    if (exception instanceof HttpException) {
+      return exception.getStatus() === HttpStatus.NOT_FOUND
+        ? 'NOT_FOUND'
+        : 'BAD_REQUEST';
     }
+    return 'INTERNAL_SERVER_ERROR';
+  }
 }
