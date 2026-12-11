@@ -6,9 +6,37 @@ import { ValidationPipe } from '@nestjs/common';
 import { BulletinBoardException } from '@src/common/bulletinboard-exception.class';
 import { BulletinBoardSuccessInterceptor } from '@src/common/bulletinboard-success.interceptor';
 import { BulletinBoardExceptionFilter } from '@src/common/bulletinboard-exception.filter';
+import * as winston from 'winston';
+import { WinstonModule, utilities } from 'nest-winston';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    logger: WinstonModule.createLogger({
+      transports: [
+        new winston.transports.Console({
+          level: 'info',
+          format: winston.format.combine(
+            winston.format.timestamp(),
+            utilities.format.nestLike('Bulletin Board', {
+              colors: true,
+              prettyPrint: true,
+              processId: true,
+              appName: true,
+            }),
+          ),
+        }),
+
+        new winston.transports.File({
+          filename: 'logs/bulletinboard.log',
+          level: 'info',
+          format: winston.format.combine(
+            winston.format.timestamp(),
+            winston.format.json(),
+          ),
+        }),
+      ],
+    }),
+  });
   const configService = app.get(ConfigService); //창구
   const port = configService.getOrThrow<number>('PORT'); //설정값으로 port번호를 변경하려고 변수로 .env에서 포트번호를 전달받는다.
   const host = configService.getOrThrow<string>('HOST'); //swagger 연결 주소
