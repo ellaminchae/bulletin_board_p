@@ -23,7 +23,14 @@ export class BulletinBoardExceptionFilter implements ExceptionFilter {
             );
         }
 
-        response.status(status).json({ success: false, code, message });
+        response.status(status).json(
+            { 
+                success: false, 
+                timestamp: new Date().toISOString(),
+                code, 
+                message, 
+            }
+        );
     }
 
     private toCode(exception: unknown): BulletinBoardErrorCodeKey {
