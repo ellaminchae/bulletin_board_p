@@ -7,7 +7,10 @@ import { BulletinBoardException } from '@src/common/bulletinboard-exception.clas
 import { BulletinBoardSuccessInterceptor } from '@src/common/bulletinboard-success.interceptor';
 import { BulletinBoardExceptionFilter } from '@src/common/bulletinboard-exception.filter';
 import * as winston from 'winston';
-import { WinstonModule, utilities } from 'nest-winston';
+import {
+  WinstonModule,
+  utilities,
+} from 'nest-winston';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -26,14 +29,15 @@ async function bootstrap() {
           ),
         }),
 
-        new winston.transports.File({
-          filename: 'logs/bulletinboard.log',
+        new winston.transports.File({  //log 기록 남기기
+          filename: 'logs/bulletinboard.log', 
           level: 'info',
           format: winston.format.combine(
             winston.format.timestamp(),
             winston.format.json(),
-          ),
+          )
         }),
+
       ],
     }),
   });
