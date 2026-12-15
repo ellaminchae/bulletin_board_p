@@ -7,10 +7,9 @@ import { BulletinBoardException } from '@src/common/bulletinboard-exception.clas
 import { BulletinBoardSuccessInterceptor } from '@src/common/bulletinboard-success.interceptor';
 import { BulletinBoardExceptionFilter } from '@src/common/bulletinboard-exception.filter';
 import * as winston from 'winston';
-import {
-  WinstonModule,
-  utilities,
-} from 'nest-winston';
+import { WinstonModule, utilities, } from 'nest-winston';
+import { AppConfigModule } from './config/app-config.module';
+import { AppConfigService } from './config/app-config.service';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -41,10 +40,10 @@ async function bootstrap() {
       ],
     }),
   });
-  const configService = app.get(ConfigService); //창구
-  const port = configService.getOrThrow<number>('PORT'); //설정값으로 port번호를 변경하려고 변수로 .env에서 포트번호를 전달받는다.
-  const host = configService.getOrThrow<string>('HOST'); //swagger 연결 주소
-  const frontUrl = configService.getOrThrow<string>('FRONT_URL');
+  const appconfigService = app.get(AppConfigService); //창구
+  const port = appconfigService.port; //설정값으로 port번호를 변경하려고 변수로 .env에서 포트번호를 전달받는다.
+  const host = appconfigService.host; //swagger 연결 주소
+  const frontUrl = appconfigService.frontUrl;
 
   //swagger 기본 연결
   const config = new DocumentBuilder()
