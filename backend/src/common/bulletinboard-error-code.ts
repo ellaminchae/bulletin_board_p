@@ -11,6 +11,14 @@ export const BulletinBoardErrorCode = {
     status: 500,
     message: '서버 내부 오류',
   },
+  EMAIL_ALREADY_EXISTS: {
+    status: 409,
+    message: '존재하는 이메일입니다. 다른 이메일을 작성해주세요.'
+  },
+  NICKNAME_ALREADY_EXISTS: {
+    status: 409,
+     message: '존재하는 닉네임입니다. 다른 닉네임을 작성해주세요.'
+  },
 } as const;
 
 export type BulletinBoardErrorCodeKey = keyof typeof BulletinBoardErrorCode;
