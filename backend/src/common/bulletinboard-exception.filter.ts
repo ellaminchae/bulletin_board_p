@@ -26,6 +26,8 @@ export class BulletinBoardExceptionFilter implements ExceptionFilter {
 
     const { status, message } = BulletinBoardErrorCode[code];
 
+    const details = exception instanceof BulletinBoardException ? exception.details : undefined;
+
     if (status >= 500) {
       this.logger.error(
         `${request.method} ${request.url}`,
@@ -38,6 +40,7 @@ export class BulletinBoardExceptionFilter implements ExceptionFilter {
       timestamp: new Date().toISOString(),
       code,
       message,
+      details,
     });
   }
 

@@ -1,14 +1,13 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '@src/app.module';
-import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
+import { ValidationError } from 'class-validator';
 import { BulletinBoardException } from '@src/common/bulletinboard-exception.class';
 import { BulletinBoardSuccessInterceptor } from '@src/common/bulletinboard-success.interceptor';
 import { BulletinBoardExceptionFilter } from '@src/common/bulletinboard-exception.filter';
 import * as winston from 'winston';
-import { WinstonModule, utilities, } from 'nest-winston';
-import { AppConfigModule } from './config/app-config.module';
+import { WinstonModule, utilities } from 'nest-winston';
 import { AppConfigService } from './config/app-config.service';
 
 async function bootstrap() {
@@ -66,7 +65,15 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
-      exceptionFactory: () => new BulletinBoardException('BAD_REQUEST'),
+      exceptionFactory: (errors: ValidationError[]) => {
+        const messages = errors.flatMap((error) =>
+          Object.values(error.constraints ?? {}).map((message) => ({
+            field: error.property,
+            message,
+          })),
+        );
+        return new BulletinBoardException('BAD_REQUEST', undefined, messages);    // 1.에러 종류, 2.에러 원인, 3.상세 오류 메시지
+      },
     }),
   );
 
