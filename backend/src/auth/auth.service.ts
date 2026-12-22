@@ -6,6 +6,15 @@ import { BulletinBoardException } from '@src/common/bulletinboard-exception.clas
 import { SignUpDto } from './dto/sign-up.dto';
 import { BulletinBoardErrorCode } from '@src/common/bulletinboard-error-code';
 
+type PrismaDriverAdapterMeta = {
+  driverAdapterError?: {
+    cause?: {
+      constraint?: {
+        index?: string;
+      };
+    };
+  };
+};
 @Injectable()
 export class AuthService {
   constructor(
@@ -46,9 +55,18 @@ export class AuthService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code === 'P2002'
       ) {
-        throw new BulletinBoardException(
-          BulletinBoardErrorCode.EMAIL_ALREADY_EXISTS,
-        );
+        const meta = error.meta as PrismaDriverAdapterMeta | undefined;
+        const target = meta?.driverAdapterError?.cause?.constraint?.index;
+
+        if (target === 'User_email_key') {
+          throw new BulletinBoardException(
+            BulletinBoardErrorCode.EMAIL_ALREADY_EXISTS,
+          );
+        } else if (target === 'User_nickname_key') {
+          throw new BulletinBoardException(
+            BulletinBoardErrorCode.NICKNAME_ALREADY_EXISTS,
+          );
+        }
       }
       throw error;
     }
