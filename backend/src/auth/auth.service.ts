@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@src/generated/prisma/client';
+import { Prisma, Role } from '@src/generated/prisma/client';
 import { PrismaService } from '@src/prisma/prisma.service';
 import { PasswordHasher } from '@nestjs/authentication';
 import { BulletinBoardException } from '@src/common/bulletinboard-exception.class';
 import { SignUpDto } from './dto/sign-up.dto';
 import { LoginDto } from './dto/login.dto';
 import { BulletinBoardErrorCode } from '@src/common/bulletinboard-error-code';
+import { JwtService } from '@nestjs/jwt'
+import { AppConfigService } from '@src/config/app-config.service';
 
 type PrismaDriverAdapterMeta = {
   driverAdapterError?: {
@@ -21,6 +23,8 @@ export class AuthService {
   constructor(
     private readonly authPasswordHasher: PasswordHasher,
     private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
+    private readonly appConfig: AppConfigService,
   ) {}
 
   async login(dto: LoginDto) {
@@ -31,7 +35,24 @@ export class AuthService {
         dto.password, user?.passwordHash
     );
     if (!user || !isValid) throw new BulletinBoardException(BulletinBoardErrorCode.LOGIN_ERROR);
-    return { id: user.id, email: user.email };
+    return this.issueTokens(user.id, user.role);
+  }
+
+  private async issueTokens(userId: number, role: Role) {
+    const payload = { sub: userId, role };
+
+    //Api인증
+    const accessToken = await this.jwtService.signAsync(payload, {
+      secret: this.appConfig.jwtAccessSecret,
+      expiresIn: this.appConfig.jwtAccessTtl,
+    });
+    //Access Token 발급
+    const refreshToken = await this.jwtService.signAsync(payload, {
+      secret: this.appConfig.jwtRefreshSecret,
+      expiresIn: this.appConfig.jwtRefreshTtl,
+    });
+
+    return { accessToken, refreshToken }
   }
 
   async signUp(dto: SignUpDto) {

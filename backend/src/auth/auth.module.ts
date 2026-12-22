@@ -3,9 +3,13 @@ import { AuthService } from '@src/auth/auth.service';
 import { PasswordHasher } from '@nestjs/authentication';
 import { AuthController } from './auth.controller';
 import { PrismaModule } from '@src/prisma/prisma.module';
+import { JwtModule } from '@nestjs/jwt'
 
 @Module({
-  imports: [PrismaModule],
+  imports: [
+    PrismaModule,
+    JwtModule.register({}),
+  ],
   providers: [
     AuthService,
     {
