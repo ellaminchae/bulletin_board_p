@@ -24,6 +24,11 @@ export const BulletinBoardErrorCode = {
     status: 409,
     message: '존재하는 닉네임입니다. 다른 닉네임을 작성해주세요.',
   },
+  LOGIN_ERROR: {
+    name: 'LOGIN_ERROR',
+    status: 401,
+    message: '이메일 또는 비밀번호가 올바르지 않습니다.',
+  },
 } as const;
 
 export type BulletinBoardErrorCodeKey = keyof typeof BulletinBoardErrorCode;

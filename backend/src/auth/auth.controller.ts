@@ -1,13 +1,28 @@
-import { Post, Controller, Body } from '@nestjs/common';
+import { Post, Controller, Body, HttpCode } from '@nestjs/common';
 import { SignUpDto } from './dto/sign-up.dto';
 import { AuthService } from './auth.service';
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { LoginDto } from './dto/login.dto';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @Post('signup')
+  @ApiCreatedResponse({ description: '회원가입에 성공하셨습니다.' })
+  @ApiBadRequestResponse({ description: '입력값의 형식이 틀렸습니다.' })
+  @ApiConflictResponse({ description: '이미 존재하는 이메일 또는 닉네임입니다.' })
   signUp(@Body() dto: SignUpDto) {
     return this.authService.signUp(dto);
   }
+
+  @Post('login')
+  @HttpCode(200)
+  @ApiOkResponse({description: '로그인에 성공하셨습니다.'})
+  @ApiBadRequestResponse({description: '올바른 형식이 아닙니다.'})
+  @ApiUnauthorizedResponse({description: '이메일 또는 비밀번호가 틀렸습니다.'})
+  login(@Body() dto: LoginDto) {
+    return this.authService.login(dto);
+  }
+
 }

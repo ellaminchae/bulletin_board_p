@@ -4,6 +4,7 @@ import { PrismaService } from '@src/prisma/prisma.service';
 import { PasswordHasher } from '@nestjs/authentication';
 import { BulletinBoardException } from '@src/common/bulletinboard-exception.class';
 import { SignUpDto } from './dto/sign-up.dto';
+import { LoginDto } from './dto/login.dto';
 import { BulletinBoardErrorCode } from '@src/common/bulletinboard-error-code';
 
 type PrismaDriverAdapterMeta = {
@@ -21,6 +22,17 @@ export class AuthService {
     private readonly authPasswordHasher: PasswordHasher,
     private readonly prisma: PrismaService,
   ) {}
+
+  async login(dto: LoginDto) {
+    const user = await this.prisma.user.findUnique({
+        where: { email: dto.email },
+    });
+    const isValid = await this.authPasswordHasher.verify(
+        dto.password, user?.passwordHash
+    );
+    if (!user || !isValid) throw new BulletinBoardException(BulletinBoardErrorCode.LOGIN_ERROR);
+    return { id: user.id, email: user.email };
+  }
 
   async signUp(dto: SignUpDto) {
     const emailUser = await this.prisma.user.findUnique({
