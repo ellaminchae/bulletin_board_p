@@ -14,22 +14,41 @@ export class AuthService {
   ) {}
 
   async signUp(dto: SignUpDto) {
-    const emailUser = await this.prisma.user.findUnique({ where: { email: dto.email } });
-    if (emailUser) throw new BulletinBoardException(BulletinBoardErrorCode.EMAIL_ALREADY_EXISTS);
+    const emailUser = await this.prisma.user.findUnique({
+      where: { email: dto.email },
+    });
+    if (emailUser)
+      throw new BulletinBoardException(
+        BulletinBoardErrorCode.EMAIL_ALREADY_EXISTS,
+      );
 
-    const nicknameUser = await this.prisma.user.findUnique({ where: { nickname: dto.nickname } });
-    if (nicknameUser) throw new BulletinBoardException(BulletinBoardErrorCode.NICKNAME_ALREADY_EXISTS);
+    const nicknameUser = await this.prisma.user.findUnique({
+      where: { nickname: dto.nickname },
+    });
+    if (nicknameUser)
+      throw new BulletinBoardException(
+        BulletinBoardErrorCode.NICKNAME_ALREADY_EXISTS,
+      );
 
     const hashedPassword = await this.authPasswordHasher.hash(dto.password);
 
     try {
       return await this.prisma.user.create({
-        data: { email: dto.email, nickname: dto.nickname, passwordHash: hashedPassword },
+        data: {
+          email: dto.email,
+          nickname: dto.nickname,
+          passwordHash: hashedPassword,
+        },
         select: { id: true, email: true, nickname: true },
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new BulletinBoardException(BulletinBoardErrorCode.EMAIL_ALREADY_EXISTS);
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new BulletinBoardException(
+          BulletinBoardErrorCode.EMAIL_ALREADY_EXISTS,
+        );
       }
       throw error;
     }
