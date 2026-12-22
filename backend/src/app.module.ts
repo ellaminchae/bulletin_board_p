@@ -6,12 +6,17 @@ import { PrismaModule } from '@src/prisma/prisma.module';
 import { appConfigModuleOptions } from '@src/config/appconfigmodule-options';
 import { APP_FILTER } from '@nestjs/core';
 import { BulletinBoardExceptionFilter } from './common/bulletinboard-exception.filter';
-import { BulletinBoardMiddleware } from './common/bulletinboard-middleware'
+import { BulletinBoardMiddleware } from './common/bulletinboard-middleware';
 import { AppConfigModule } from './config/app-config.module';
 import { AuthModule } from './auth/auth.module';
 
 @Module({
-  imports: [ConfigModule.forRoot(appConfigModuleOptions), PrismaModule, AppConfigModule, AuthModule],
+  imports: [
+    ConfigModule.forRoot(appConfigModuleOptions),
+    PrismaModule,
+    AppConfigModule,
+    AuthModule,
+  ],
   controllers: [AppController],
   providers: [
     AppService,
@@ -20,8 +25,6 @@ import { AuthModule } from './auth/auth.module';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer
-      .apply(BulletinBoardMiddleware)
-      .forRoutes('{*splat}');
+    consumer.apply(BulletinBoardMiddleware).forRoutes('{*splat}');
   }
 }
