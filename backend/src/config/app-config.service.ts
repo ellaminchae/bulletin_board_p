@@ -24,4 +24,20 @@ export class AppConfigService {
   get frontUrl() {
     return this.configService.getOrThrow<string>('FRONT_URL');
   }
+
+  get jwtAccessSecret() {
+    return this.configService.getOrThrow<number>('JWT_ACCESS_SECRET');
+  }
+
+  get jwtRefreshSecret() {
+    return this.configService.getOrThrow<number>('JWT_REFRESH_SECRET');
+  }
+
+  get jwtAccessTtl() {
+    return this.configService.getOrThrow<string>('JWT_ACCESS_TTL');
+  }
+
+  get jwtRefreshTtl() {
+    return this.configService.getOrThrow<string>('JWT_REFRESH_TTL');
+  }
 }
