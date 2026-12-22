@@ -3,13 +3,12 @@ import { AppModule } from '@src/app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
 import { ValidationError } from 'class-validator';
-import { BulletinBoardException } from '@src/common/bulletinboard-exception.class';
 import { BulletinBoardSuccessInterceptor } from '@src/common/bulletinboard-success.interceptor';
 import { BulletinBoardExceptionFilter } from '@src/common/bulletinboard-exception.filter';
 import * as winston from 'winston';
 import { WinstonModule, utilities } from 'nest-winston';
 import { AppConfigService } from './config/app-config.service';
-import { BulletinBoardErrorCode } from './common/bulletinboard-error-code';
+import { BulletinBoardValidationException } from './common/bulletinboard-validation-exception.class';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -28,15 +27,15 @@ async function bootstrap() {
           ),
         }),
 
-        new winston.transports.File({  //log 기록 남기기
-          filename: 'logs/bulletinboard.log', 
+        new winston.transports.File({
+          //log 기록 남기기
+          filename: 'logs/bulletinboard.log',
           level: 'info',
           format: winston.format.combine(
             winston.format.timestamp(),
             winston.format.json(),
-          )
+          ),
         }),
-
       ],
     }),
   });
@@ -66,15 +65,8 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
-      exceptionFactory: (errors: ValidationError[]) => {
-        const messages = errors.flatMap((error) =>
-          Object.values(error.constraints ?? {}).map((message) => ({
-            field: error.property,
-            message,
-          })),
-        );
-        return new BulletinBoardException(BulletinBoardErrorCode.BAD_REQUEST, undefined, messages);    // 1.에러 종류, 2.에러 원인, 3.상세 오류 메시지
-      },
+      exceptionFactory: (errors: ValidationError[]) =>
+        new BulletinBoardValidationException(errors),
     }),
   );
 
