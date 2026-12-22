@@ -9,6 +9,7 @@ import { BulletinBoardExceptionFilter } from '@src/common/bulletinboard-exceptio
 import * as winston from 'winston';
 import { WinstonModule, utilities } from 'nest-winston';
 import { AppConfigService } from './config/app-config.service';
+import { BulletinBoardErrorCode } from './common/bulletinboard-error-code';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
@@ -72,7 +73,7 @@ async function bootstrap() {
             message,
           })),
         );
-        return new BulletinBoardException('BAD_REQUEST', undefined, messages);    // 1.에러 종류, 2.에러 원인, 3.상세 오류 메시지
+        return new BulletinBoardException(BulletinBoardErrorCode.BAD_REQUEST, undefined, messages);    // 1.에러 종류, 2.에러 원인, 3.상세 오류 메시지
       },
     }),
   );

@@ -9,7 +9,6 @@ import {
 import { Response, Request } from 'express';
 import {
   BulletinBoardErrorCode,
-  BulletinBoardErrorCodeKey,
 } from './bulletinboard-error-code';
 import { BulletinBoardException } from './bulletinboard-exception.class';
 
@@ -24,7 +23,7 @@ export class BulletinBoardExceptionFilter implements ExceptionFilter {
 
     const code = this.toCode(exception);
 
-    const { status, message } = BulletinBoardErrorCode[code];
+    const { name, status, message } = code;
 
     const details = exception instanceof BulletinBoardException ? exception.details : undefined;
 
@@ -38,20 +37,20 @@ export class BulletinBoardExceptionFilter implements ExceptionFilter {
     response.status(status).json({
       success: false,
       timestamp: new Date().toISOString(),
-      code,
+      code: name,
       message,
       details,
     });
   }
 
-  private toCode(exception: unknown): BulletinBoardErrorCodeKey {
+  private toCode(exception: unknown): (typeof BulletinBoardErrorCode)[keyof typeof BulletinBoardErrorCode] {
     if (exception instanceof BulletinBoardException)
       return exception.businessCode;
     if (exception instanceof HttpException) {
       return exception.getStatus() === HttpStatus.NOT_FOUND
-        ? 'NOT_FOUND'
-        : 'BAD_REQUEST';
+        ? BulletinBoardErrorCode.NOT_FOUND
+        : BulletinBoardErrorCode.BAD_REQUEST;
     }
-    return 'INTERNAL_SERVER_ERROR';
+    return BulletinBoardErrorCode.INTERNAL_SERVER_ERROR;
   }
 }
