@@ -8,6 +8,8 @@ import { LoginDto } from './dto/login.dto';
 import { BulletinBoardErrorCode } from '@src/common/bulletinboard-error-code';
 import { JwtService } from '@nestjs/jwt'
 import { AppConfigService } from '@src/config/app-config.service';
+import { createHash, randomUUID,  } from 'node:crypto';
+import { access } from 'node:fs';
 
 type PrismaDriverAdapterMeta = {
   driverAdapterError?: {
@@ -47,12 +49,31 @@ export class AuthService {
       expiresIn: this.appConfig.jwtAccessTtl,
     });
     //Refresh Token 발급
-    const refreshToken = await this.jwtService.signAsync(payload, {
+    const refreshToken = await this.jwtService.signAsync(
+      {
+        ...payload, 
+        jti: randomUUID(),
+      },{
       secret: this.appConfig.jwtRefreshSecret,
       expiresIn: this.appConfig.jwtRefreshTtl,
     });
 
+    // Refresh Token 만료 시간 가져오기
+    const { exp } = this.jwtService.decode<{ exp: number }>(refreshToken);
+
+    await this.prisma.refreshToken.create({ //DB에 새 토큰 기록 생성
+      data: {
+        tokenHash: this.hashToken(refreshToken),  //원본 토큰을 해시로 변환
+        expiresAt: new Date(exp * 1000),  //만료 시간을 Date 형식으로 변환
+        userId,   //토큰 소유자 번호 저장
+      },
+    });
+
     return { accessToken, refreshToken }
+  }
+
+  private hashToken(token: string): string {
+    return createHash('sha256').update(token).digest('hex');
   }
 
   async signUp(dto: SignUpDto) {
