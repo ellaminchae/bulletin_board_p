@@ -33,6 +33,11 @@ export const BulletinBoardErrorCode = {
     name: 'UNAUTHORIZED',
     status: 401,
     message: '로그인이 필요합니다.'
+  },
+  CURRENT_PASSWORD_MISMATCH: {
+    name: 'CURRENT_PASSWORD_MISMATCH',
+    status: 400,
+    message: '현재 비밀번호가 올바르지 않습니다.'
   }
 } as const;
 

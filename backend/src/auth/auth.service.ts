@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, RefreshToken, Role } from '@src/generated/prisma/client';
+import { Prisma, Role } from '@src/generated/prisma/client';
 import { PrismaService } from '@src/prisma/prisma.service';
 import { PasswordHasher } from '@nestjs/authentication';
 import { BulletinBoardException } from '@src/common/bulletinboard-exception.class';
@@ -11,6 +11,7 @@ import { AppConfigService } from '@src/config/app-config.service';
 import { createHash, randomUUID,  } from 'node:crypto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { JwtPayload } from './auth.types';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 type PrismaDriverAdapterMeta = {
   driverAdapterError?: {
@@ -161,5 +162,31 @@ export class AuthService {
       }
       throw error;
     }
+  }
+
+  async changePassword(userId: number, dto: ChangePasswordDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+    if (!user) throw new BulletinBoardException(BulletinBoardErrorCode.UNAUTHORIZED);
+
+    const isValid = await this.authPasswordHasher.verify(
+      dto.currentPassword, user.passwordHash,
+    );
+    if (!isValid) throw new BulletinBoardException(BulletinBoardErrorCode.CURRENT_PASSWORD_MISMATCH);
+    
+    const passwordHash = await this.authPasswordHasher.hash(dto.newPassword);
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: userId },
+        data: { passwordHash },
+      }),
+      this.prisma.refreshToken.deleteMany({
+        where: { userId },
+      }),
+    ]);
+
+    return this.issueTokens(user.id, user.role);
   }
 }

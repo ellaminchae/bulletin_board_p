@@ -1,4 +1,4 @@
-import { Post, Controller, Body, HttpCode, UseGuards, Get, Req } from '@nestjs/common';
+import { Post, Controller, Body, HttpCode, UseGuards, Get, Req, Patch } from '@nestjs/common';
 import { SignUpDto } from './dto/sign-up.dto';
 import { AuthService } from './auth.service';
 import { ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
@@ -6,6 +6,7 @@ import { LoginDto } from './dto/login.dto';
 import { AuthGuard } from './auth.guard';
 import type { AuthRequest } from './auth.types'
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -50,5 +51,15 @@ export class AuthController {
   @ApiBadRequestResponse({ description: '올바른 형식이 아닙니다.' })
   logout(@Body() dto: RefreshTokenDto) {
     return this.authService.logout(dto);
+  }
+
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @Patch('password')
+  changePassword(
+    @Req() req: AuthRequest,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    return this.authService.changePassword(req.user.sub, dto);
   }
 }
