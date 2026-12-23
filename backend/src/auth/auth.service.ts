@@ -107,6 +107,12 @@ export class AuthService {
     return this.issueTokens(user.id, user.role);
   }
 
+  async logout(dto: RefreshTokenDto): Promise<void> {
+    await this.prisma.refreshToken.deleteMany({
+      where: {tokenHash: this.hashToken(dto.refreshToken)},
+    });
+  }
+
   async signUp(dto: SignUpDto) {
     const emailUser = await this.prisma.user.findUnique({
       where: { email: dto.email },

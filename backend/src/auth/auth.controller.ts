@@ -43,4 +43,12 @@ export class AuthController {
   refresh(@Body() dto: RefreshTokenDto) {
     return this.authService.refresh(dto);
   }
+
+  @Post('logout')
+  @HttpCode(200)
+  @ApiOkResponse({ description: '로그아웃되었습니다.' })
+  @ApiBadRequestResponse({ description: '올바른 형식이 아닙니다.' })
+  logout(@Body() dto: RefreshTokenDto) {
+    return this.authService.logout(dto);
+  }
 }
