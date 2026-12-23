@@ -142,3 +142,68 @@ pre {
   font-size: 15px;
   font-weight: 600;
 }
+
+/* 인증 화면 */
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+}
+
+.field span {
+  color: #59636e;
+  font-size: 14px;
+}
+
+.field input {
+  font-family: inherit;
+  font-size: 16px;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.message {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+}
+
+.message.success { background: #dafbe1; color: #116329; }
+.message.error { background: #ffebe9; color: #a40e26; }
+
+.links {
+  color: #59636e;
+}
+
+.links a {
+  color: #0969da;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.button {
+  padding: 8px 14px;
+  border: 1px solid #1f2328;
+  border-radius: 8px;
+  background: #1f2328;
+  color: #fff;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.secondary {
+  background: #fff;
+  color: #1f2328;
+  border-color: #d8dee4;
+}

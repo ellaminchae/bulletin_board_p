@@ -1,177 +1,225 @@
 import './style.css';
-import { getErrorMessage, NETWORK_ERROR_MESSAGE } from './error-messages';
+import { ApiError, changePassword, getMe, hasSession, login, logout, signUp } from './api';
+import { renderConnectionCheck } from './connection-check';
 
-// 백엔드가 보내는 응답 모양 (성공은 Interceptor, 에러는 Exception filter가 만든다)
-type SuccessBody = { success: true; timestamp: string; data: unknown };
-type ErrorBody = { success: false; timestamp: string; code: string; message: string };
-type ApiBody = SuccessBody | ErrorBody;
+const root = document.querySelector<HTMLElement>('#app');
+if (!root) throw new Error('#app 요소를 찾을 수 없습니다.');
+const app: HTMLElement = root;
 
-type ResultKind = 'success' | 'error' | 'unknown' | 'failed';
+// 다음 화면에서 한 번만 보여 줄 안내 문구
+let notice: { kind: 'success' | 'error'; text: string } | null = null;
 
-// 백엔드 주소는 frontend/.env의 VITE_API_URL에서 읽는다 (끝의 / 는 떼어 낸다)
-const apiUrl = import.meta.env.VITE_API_URL?.replace(/\/+$/, '');
-const quickPaths = ['/', '/health', '/abc'];
+const currentPath = (): string => window.location.hash.slice(1) || '/';
 
-const app = document.querySelector<HTMLElement>('#app');
-if (!app) throw new Error('#app 요소를 찾을 수 없습니다.');
-
-app.innerHTML = `
-  <h1>백엔드 연결 확인</h1>
-  <p class="desc">백엔드에 요청을 보내고, 응답이 정한 모양으로 오는지와 CORS가 통과하는지 확인하는 화면이에요.</p>
-
-  <section class="card">
-    <dl class="info">
-      <dt>프론트 주소 (Origin)</dt><dd id="origin"></dd>
-      <dt>백엔드 주소</dt><dd id="api-url"></dd>
-    </dl>
-  </section>
-
-  <section class="card">
-    <form id="request-form" class="row">
-      <span class="method">GET</span>
-      <input id="path" type="text" value="/" aria-label="요청 경로" />
-      <button type="submit">보내기</button>
-    </form>
-    <div class="quick">
-      ${quickPaths.map((p) => `<button type="button" class="chip" data-path="${p}">${p}</button>`).join('')}
-    </div>
-  </section>
-
-  <section class="card" id="result" hidden>
-    <p id="user-message" class="user-message" hidden></p>
-    <div class="result-head">
-      <span id="badge" class="badge"></span>
-      <span id="meta" class="meta"></span>
-    </div>
-    <p id="explain" class="explain"></p>
-    <pre id="body"></pre>
-  </section>
-`;
-
-const el = <T extends HTMLElement>(id: string): T => {
-  const found = document.getElementById(id);
-  if (!found) throw new Error(`#${id} 요소를 찾을 수 없습니다.`);
-  return found as T;
-};
-
-const pathInput = el<HTMLInputElement>('path');
-const resultCard = el<HTMLElement>('result');
-const userMessage = el<HTMLElement>('user-message');
-const badge = el<HTMLElement>('badge');
-const meta = el<HTMLElement>('meta');
-const explain = el<HTMLElement>('explain');
-const bodyPre = el<HTMLElement>('body');
-
-el<HTMLElement>('origin').textContent = window.location.origin;
-el<HTMLElement>('api-url').textContent = apiUrl ?? '설정되지 않음 (frontend/.env의 VITE_API_URL을 확인하세요)';
-
-const isApiBody = (value: unknown): value is ApiBody =>
-  typeof value === 'object' && value !== null && 'success' in value && typeof value.success === 'boolean';
-
-type ShowOptions = {
-  kind: ResultKind;
-  label: string;
-  metaText: string;
-  explainText: string;
-  body: string;
-  message?: string; // 사용자에게 보여 줄 에러 메시지 (에러일 때만)
-};
-
-function show({ kind, label, metaText, explainText, body, message }: ShowOptions): void {
-  resultCard.hidden = false;
-  userMessage.hidden = !message;
-  userMessage.textContent = message ?? '';
-  badge.className = `badge ${kind}`;
-  badge.textContent = label;
-  meta.textContent = metaText;
-  explain.textContent = explainText;
-  bodyPre.textContent = body;
+function go(path: string): void {
+  if (currentPath() === path) render();
+  else window.location.hash = path;
 }
 
-async function send(path: string): Promise<void> {
-  if (!apiUrl) {
-    show({
-      kind: 'failed',
-      label: '설정 필요',
-      metaText: '',
-      explainText: 'frontend/.env에 VITE_API_URL을 적고 개발 서버를 다시 켜 주세요.',
-      body: '',
+function find<T extends HTMLElement>(selector: string): T {
+  const found = app.querySelector<T>(selector);
+  if (!found) throw new Error(`${selector} 요소를 찾을 수 없습니다.`);
+  return found;
+}
+
+function showMessage(kind: 'success' | 'error', text: string): void {
+  const box = find('#message');
+  box.className = `message ${kind}`;
+  box.textContent = text;
+  box.hidden = false;
+}
+
+const errorText = (err: unknown): string =>
+  err instanceof ApiError ? err.message : '알 수 없는 오류가 발생했어요.';
+
+// 폼을 보내는 동안 버튼을 막고, 에러가 나면 화면에 보여 준다
+function onSubmit(job: (values: (name: string) => string) => Promise<void>): void {
+  const form = find<HTMLFormElement>('form');
+  const button = find<HTMLButtonElement>('form button[type="submit"]');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    find('#message').hidden = true;
+    button.disabled = true;
+    const data = new FormData(form);
+    job((name) => String(data.get(name) ?? ''))
+      .catch((err: unknown) => {
+        if (form.isConnected) showMessage('error', errorText(err));
+      })
+      .finally(() => {
+        button.disabled = false;
+      });
+  });
+}
+
+type Field = { name: string; label: string; type: string; autocomplete: string };
+
+const fieldHtml = ({ name, label, type, autocomplete }: Field): string => `
+  <label class="field">
+    <span>${label}</span>
+    <input name="${name}" type="${type}" autocomplete="${autocomplete}" required />
+  </label>`;
+
+function renderForm(title: string, fields: Field[], submitText: string, footer: string): void {
+  app.innerHTML = `
+    <h1>${title}</h1>
+    <section class="card">
+      <p id="message" role="alert" hidden></p>
+      <form class="form">
+        ${fields.map(fieldHtml).join('')}
+        <button type="submit">${submitText}</button>
+      </form>
+    </section>
+    <p class="links">${footer}</p>`;
+}
+
+const EMAIL: Field = { name: 'email', label: '이메일', type: 'email', autocomplete: 'username' };
+
+function renderLogin(): void {
+  renderForm(
+    '로그인',
+    [EMAIL, { name: 'password', label: '비밀번호', type: 'password', autocomplete: 'current-password' }],
+    '로그인',
+    '아직 계정이 없나요? <a href="#/signup">회원가입</a>',
+  );
+  onSubmit(async (value) => {
+    await login({ email: value('email'), password: value('password') });
+    go('/');
+  });
+}
+
+function renderSignUp(): void {
+  renderForm(
+    '회원가입',
+    [
+      EMAIL,
+      { name: 'nickname', label: '닉네임', type: 'text', autocomplete: 'nickname' },
+      { name: 'password', label: '비밀번호', type: 'password', autocomplete: 'new-password' },
+      { name: 'passwordConfirm', label: '비밀번호 확인', type: 'password', autocomplete: 'new-password' },
+    ],
+    '가입하기',
+    '이미 계정이 있나요? <a href="#/login">로그인</a>',
+  );
+  onSubmit(async (value) => {
+    if (value('password') !== value('passwordConfirm')) {
+      showMessage('error', '비밀번호가 서로 달라요.');
+      return;
+    }
+    await signUp({ email: value('email'), nickname: value('nickname'), password: value('password') });
+    notice = { kind: 'success', text: '가입했어요. 로그인해 주세요.' };
+    go('/login');
+  });
+}
+
+function renderPassword(): void {
+  renderForm(
+    '비밀번호 변경',
+    [
+      { name: 'currentPassword', label: '현재 비밀번호', type: 'password', autocomplete: 'current-password' },
+      { name: 'newPassword', label: '새 비밀번호', type: 'password', autocomplete: 'new-password' },
+      { name: 'newPasswordConfirm', label: '새 비밀번호 확인', type: 'password', autocomplete: 'new-password' },
+    ],
+    '변경하기',
+    '<a href="#/">돌아가기</a>',
+  );
+  onSubmit(async (value) => {
+    if (value('newPassword') !== value('newPasswordConfirm')) {
+      showMessage('error', '새 비밀번호가 서로 달라요.');
+      return;
+    }
+    try {
+      await changePassword({ currentPassword: value('currentPassword'), newPassword: value('newPassword') });
+    } catch (err) {
+      if (hasSession()) throw err;
+      goToLoginAfterExpiry(err);
+      return;
+    }
+    notice = { kind: 'success', text: '비밀번호를 바꿨어요. 다른 기기는 로그아웃됐어요.' };
+    go('/');
+  });
+}
+
+function renderHome(): void {
+  app.innerHTML = `
+    <h1>내 정보</h1>
+    <section class="card">
+      <p id="message" role="alert" hidden></p>
+      <dl class="info">
+        <dt>사용자 번호</dt><dd id="me-id">불러오는 중…</dd>
+        <dt>역할</dt><dd id="me-role">불러오는 중…</dd>
+      </dl>
+      <div class="actions">
+        <a class="button" href="#/password">비밀번호 변경</a>
+        <button type="button" id="logout" class="secondary">로그아웃</button>
+      </div>
+    </section>`;
+
+  const id = find('#me-id');
+  const role = find('#me-role');
+  const logoutButton = find<HTMLButtonElement>('#logout');
+
+  getMe()
+    .then((me) => {
+      id.textContent = String(me.sub);
+      role.textContent = me.role;
+    })
+    .catch((err: unknown) => {
+      if (!id.isConnected) return;
+      if (!hasSession()) {
+        goToLoginAfterExpiry(err);
+        return;
+      }
+      id.textContent = '-';
+      role.textContent = '-';
+      showMessage('error', errorText(err));
     });
+
+  logoutButton.addEventListener('click', () => {
+    logoutButton.disabled = true;
+    logout()
+      .then(() => {
+        notice = { kind: 'success', text: '로그아웃했어요.' };
+      })
+      .catch(() => {
+        notice = { kind: 'error', text: '이 브라우저에서는 로그아웃했지만, 서버에는 알리지 못했어요.' };
+      })
+      .finally(() => go('/login'));
+  });
+}
+
+function goToLoginAfterExpiry(err: unknown): void {
+  notice = { kind: 'error', text: errorText(err) };
+  go('/login');
+}
+
+function render(): void {
+  const path = currentPath();
+
+  if (path === '/connection') {
+    renderConnectionCheck(app);
     return;
   }
 
-  const normalized = path.startsWith('/') ? path : `/${path}`;
-  const url = `${apiUrl}${normalized}`;
-  const started = performance.now();
+  // 로그인 상태에 맞지 않는 화면이면 옮긴다
+  const isGuestPage = path === '/login' || path === '/signup';
+  if (hasSession() === isGuestPage) {
+    go(isGuestPage ? '/' : '/login');
+    return;
+  }
 
-  try {
-    const res = await fetch(url);
-    const ms = Math.round(performance.now() - started);
-    const text = await res.text();
+  if (path === '/login') renderLogin();
+  else if (path === '/signup') renderSignUp();
+  else if (path === '/password') renderPassword();
+  else renderHome();
 
-    let parsed: unknown = text;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      // JSON이 아니면 글자 그대로 보여 준다
-    }
-    const pretty = typeof parsed === 'string' ? parsed : JSON.stringify(parsed, null, 2);
-    const metaText = `HTTP ${res.status} · ${ms}ms · GET ${url}`;
-
-    if (!isApiBody(parsed)) {
-      show({
-        kind: 'unknown',
-        label: '모양이 다른 응답',
-        metaText,
-        explainText: '응답은 받았지만 success 필드가 없어요. 응답 형식을 확인해 보세요.',
-        body: pretty,
-        message: res.ok ? undefined : getErrorMessage(''),
-      });
-      return;
-    }
-
-    if (parsed.success) {
-      show({
-        kind: 'success',
-        label: '성공 응답',
-        metaText,
-        explainText: 'CORS 통과 + Interceptor가 감싼 성공 응답이에요.',
-        body: pretty,
-      });
-      return;
-    }
-
-    show({
-      kind: 'error',
-      label: `에러 응답 · ${parsed.code}`,
-      metaText,
-      explainText: 'CORS 통과 + Exception filter가 만든 에러 응답이에요. 위 메시지는 에러 코드에 맞춰 화면이 고른 문구예요.',
-      body: pretty,
-      message: getErrorMessage(parsed.code, parsed.message),
-    });
-  } catch (err) {
-    const ms = Math.round(performance.now() - started);
-    show({
-      kind: 'failed',
-      label: '응답을 읽지 못함',
-      metaText: `${ms}ms · GET ${url}`,
-      explainText:
-        '백엔드가 꺼져 있거나, CORS에서 막혔을 수 있어요. 브라우저 개발자 도구(Cmd + Option + I)의 Console 탭에 "CORS policy"가 보이면 CORS 문제예요.',
-      body: String(err),
-      message: NETWORK_ERROR_MESSAGE,
-    });
+  if (notice) {
+    showMessage(notice.kind, notice.text);
+    notice = null;
   }
 }
 
-el<HTMLFormElement>('request-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  void send(pathInput.value.trim() || '/');
+window.addEventListener('hashchange', render);
+// 다른 탭에서 로그인하거나 로그아웃하면 이 탭도 맞춘다
+window.addEventListener('storage', (e) => {
+  if (e.key === 'refreshToken' && (e.oldValue === null || e.newValue === null)) render();
 });
-
-document.querySelectorAll<HTMLButtonElement>('.chip').forEach((chip) => {
-  chip.addEventListener('click', () => {
-    const p = chip.dataset.path ?? '/';
-    pathInput.value = p;
-    void send(p);
-  });
-});
+render();
