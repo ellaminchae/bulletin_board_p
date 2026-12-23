@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, Role } from '@src/generated/prisma/client';
+import { Prisma, RefreshToken, Role } from '@src/generated/prisma/client';
 import { PrismaService } from '@src/prisma/prisma.service';
 import { PasswordHasher } from '@nestjs/authentication';
 import { BulletinBoardException } from '@src/common/bulletinboard-exception.class';
@@ -9,7 +9,8 @@ import { BulletinBoardErrorCode } from '@src/common/bulletinboard-error-code';
 import { JwtService } from '@nestjs/jwt'
 import { AppConfigService } from '@src/config/app-config.service';
 import { createHash, randomUUID,  } from 'node:crypto';
-import { access } from 'node:fs';
+import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { JwtPayload } from './auth.types';
 
 type PrismaDriverAdapterMeta = {
   driverAdapterError?: {
@@ -74,6 +75,36 @@ export class AuthService {
 
   private hashToken(token: string): string {
     return createHash('sha256').update(token).digest('hex');
+  }
+
+  async refresh(dto: RefreshTokenDto) {
+    let payload: JwtPayload;
+
+    try {
+      payload = await this.jwtService.verifyAsync<JwtPayload>(
+        dto.refreshToken,
+        {
+          secret: this.appConfig.jwtRefreshSecret,
+        },
+      );
+    } catch {
+      throw new BulletinBoardException(
+        BulletinBoardErrorCode.UNAUTHORIZED,
+      )
+    }
+
+    const { count } = await this.prisma.refreshToken.deleteMany({
+      where: { tokenHash: this.hashToken(dto.refreshToken) },
+    });
+    if (count === 0) throw new BulletinBoardException(BulletinBoardErrorCode.UNAUTHORIZED,);
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+    });
+
+    if (!user) throw new BulletinBoardException(BulletinBoardErrorCode.UNAUTHORIZED,);
+
+    return this.issueTokens(user.id, user.role);
   }
 
   async signUp(dto: SignUpDto) {

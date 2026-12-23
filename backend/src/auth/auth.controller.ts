@@ -5,6 +5,7 @@ import { ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiCreatedRe
 import { LoginDto } from './dto/login.dto';
 import { AuthGuard } from './auth.guard';
 import type { AuthRequest } from './auth.types'
+import { RefreshTokenDto } from './dto/refresh-token.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -34,4 +35,12 @@ export class AuthController {
     return req.user;
   }
 
+  @Post('refresh')
+  @HttpCode(200)
+  @ApiOkResponse({description: '토큰이 재발급되었습니다.'})
+  @ApiBadRequestResponse({description: '올바른 형식이 아닙니다.'})
+  @ApiUnauthorizedResponse({description: '토큰에 문제가 있습니다.'})
+  refresh(@Body() dto: RefreshTokenDto) {
+    return this.authService.refresh(dto);
+  }
 }
