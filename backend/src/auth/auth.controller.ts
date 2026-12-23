@@ -1,8 +1,10 @@
-import { Post, Controller, Body, HttpCode } from '@nestjs/common';
+import { Post, Controller, Body, HttpCode, UseGuards, Get, Req } from '@nestjs/common';
 import { SignUpDto } from './dto/sign-up.dto';
 import { AuthService } from './auth.service';
-import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { LoginDto } from './dto/login.dto';
+import { AuthGuard } from './auth.guard';
+import type { AuthRequest } from './auth.types'
 
 @Controller('auth')
 export class AuthController {
@@ -23,6 +25,13 @@ export class AuthController {
   @ApiUnauthorizedResponse({description: '이메일 또는 비밀번호가 틀렸습니다.'})
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  @UseGuards(AuthGuard)
+  @Get('check')
+  @ApiBearerAuth()
+  getCheck(@Req() req:AuthRequest) {
+    return req.user;
   }
 
 }

@@ -29,6 +29,11 @@ export const BulletinBoardErrorCode = {
     status: 401,
     message: '이메일 또는 비밀번호가 올바르지 않습니다.',
   },
+  UNAUTHORIZED: {
+    name: 'UNAUTHORIZED',
+    status: 401,
+    message: '로그인이 필요합니다.'
+  }
 } as const;
 
 export type BulletinBoardErrorCodeKey = keyof typeof BulletinBoardErrorCode;

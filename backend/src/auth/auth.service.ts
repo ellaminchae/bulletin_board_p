@@ -41,12 +41,12 @@ export class AuthService {
   private async issueTokens(userId: number, role: Role) {
     const payload = { sub: userId, role };
 
-    //Api인증
+    //Access Token 발급
     const accessToken = await this.jwtService.signAsync(payload, {
       secret: this.appConfig.jwtAccessSecret,
       expiresIn: this.appConfig.jwtAccessTtl,
     });
-    //Access Token 발급
+    //Refresh Token 발급
     const refreshToken = await this.jwtService.signAsync(payload, {
       secret: this.appConfig.jwtRefreshSecret,
       expiresIn: this.appConfig.jwtRefreshTtl,

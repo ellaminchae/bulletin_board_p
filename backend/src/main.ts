@@ -51,6 +51,7 @@ async function bootstrap() {
     .setVersion('1.0')
     //.addCookieAuth()    //인증요구사항 없어서 일단 주석처리함
     .addServer(host)
+    .addBearerAuth()
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
