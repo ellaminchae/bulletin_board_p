@@ -5,37 +5,18 @@ import { ValidationPipe } from '@nestjs/common';
 import { ValidationError } from 'class-validator';
 import { BulletinBoardSuccessInterceptor } from '@src/common/bulletinboard-success.interceptor';
 import { BulletinBoardExceptionFilter } from '@src/common/bulletinboard-exception.filter';
-import * as winston from 'winston';
-import { WinstonModule, utilities } from 'nest-winston';
+import { WinstonModule } from 'nest-winston';
 import { AppConfigService } from './config/app-config.service';
 import { BulletinBoardValidationException } from './common/bulletinboard-validation-exception.class';
+import { logRecordFile } from './log.record.file';
+import { consoleRecord } from './console.record'
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     logger: WinstonModule.createLogger({
       transports: [
-        new winston.transports.Console({
-          level: 'info',
-          format: winston.format.combine(
-            winston.format.timestamp(),
-            utilities.format.nestLike('Bulletin Board', {
-              colors: true,
-              prettyPrint: true,
-              processId: true,
-              appName: true,
-            }),
-          ),
-        }),
-
-        new winston.transports.File({
-          //log 기록 남기기
-          filename: 'logs/bulletinboard.log',
-          level: 'info',
-          format: winston.format.combine(
-            winston.format.timestamp(),
-            winston.format.json(),
-          ),
-        }),
+        consoleRecord,
+        logRecordFile,
       ],
     }),
   });
