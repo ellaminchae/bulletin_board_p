@@ -3,7 +3,7 @@ import { SignUpDto } from './dto/sign-up.dto';
 import { AuthService } from './auth.service';
 import { ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { LoginDto } from './dto/login.dto';
-import { AuthGuard } from './auth.guard';
+import { AuthLoginTokenGuard } from './auth.loginToken.guard';
 import type { AuthRequest } from './auth.types'
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -29,7 +29,7 @@ export class AuthController {
     return this.authService.login(dto);
   }
 
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthLoginTokenGuard)
   @Get('check')
   @ApiBearerAuth()
   getCheck(@Req() req:AuthRequest) {
@@ -53,7 +53,7 @@ export class AuthController {
     return this.authService.logout(dto);
   }
 
-  @UseGuards(AuthGuard)
+  @UseGuards(AuthLoginTokenGuard)
   @ApiBearerAuth()
   @Patch('password')
   changePassword(

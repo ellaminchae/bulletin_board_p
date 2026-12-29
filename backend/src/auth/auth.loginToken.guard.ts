@@ -11,7 +11,7 @@ import { Request } from 'express';
 import { AuthRequest, JwtPayload } from './auth.types';
 
 @Injectable()
-export class AuthGuard implements CanActivate {
+export class AuthLoginTokenGuard implements CanActivate {
     constructor(
         private readonly jwtService: JwtService, 
         private readonly appConfig: AppConfigService 
