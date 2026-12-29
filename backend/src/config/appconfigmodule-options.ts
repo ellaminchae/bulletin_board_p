@@ -12,5 +12,9 @@ export const appConfigModuleOptions = {
     DATABASE_URL: z.url(),
     HOST: z.url(),
     FRONT_URL: z.url(),
+    JWT_ACCESS_SECRET: z.string().min(32),
+    JWT_REFRESH_SECRET: z.string().min(32),
+    JWT_ACCESS_TTL: z.coerce.number().int().positive(),
+    JWT_REFRESH_TTL: z.coerce.number().int().positive(),
   }),
 };

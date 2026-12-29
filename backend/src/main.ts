@@ -1,42 +1,22 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '@src/app.module';
-import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { ValidationPipe } from '@nestjs/common';
-import { BulletinBoardException } from '@src/common/bulletinboard-exception.class';
+import { ValidationError } from 'class-validator';
 import { BulletinBoardSuccessInterceptor } from '@src/common/bulletinboard-success.interceptor';
 import { BulletinBoardExceptionFilter } from '@src/common/bulletinboard-exception.filter';
-import * as winston from 'winston';
-import { WinstonModule, utilities, } from 'nest-winston';
-import { AppConfigModule } from './config/app-config.module';
+import { WinstonModule } from 'nest-winston';
 import { AppConfigService } from './config/app-config.service';
+import { BulletinBoardValidationException } from './common/bulletinboard-validation-exception.class';
+import { logRecordFile } from './log.record.file';
+import { consoleRecord } from './console.record'
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     logger: WinstonModule.createLogger({
       transports: [
-        new winston.transports.Console({
-          level: 'info',
-          format: winston.format.combine(
-            winston.format.timestamp(),
-            utilities.format.nestLike('Bulletin Board', {
-              colors: true,
-              prettyPrint: true,
-              processId: true,
-              appName: true,
-            }),
-          ),
-        }),
-
-        new winston.transports.File({  //log 기록 남기기
-          filename: 'logs/bulletinboard.log', 
-          level: 'info',
-          format: winston.format.combine(
-            winston.format.timestamp(),
-            winston.format.json(),
-          )
-        }),
-
+        consoleRecord,
+        logRecordFile,
       ],
     }),
   });
@@ -52,6 +32,7 @@ async function bootstrap() {
     .setVersion('1.0')
     //.addCookieAuth()    //인증요구사항 없어서 일단 주석처리함
     .addServer(host)
+    .addBearerAuth()
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
@@ -66,7 +47,8 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
-      exceptionFactory: () => new BulletinBoardException('BAD_REQUEST'),
+      exceptionFactory: (errors: ValidationError[]) =>
+        new BulletinBoardValidationException(errors),
     }),
   );
 
