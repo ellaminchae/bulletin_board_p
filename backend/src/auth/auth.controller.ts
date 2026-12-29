@@ -1,12 +1,14 @@
 import { Post, Controller, Body, HttpCode, UseGuards, Get, Req, Patch } from '@nestjs/common';
 import { SignUpDto } from './dto/sign-up.dto';
 import { AuthService } from './auth.service';
-import { ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiCreatedResponse, ApiOkResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiBearerAuth, ApiConflictResponse, ApiCreatedResponse, ApiForbiddenResponse, ApiOkResponse, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { LoginDto } from './dto/login.dto';
 import { AuthLoginTokenGuard } from './auth.loginToken.guard';
 import type { AuthRequest } from './auth.types'
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { RolesGuard } from './auth.roles.guard';
+import { Roles } from './roles.decorator';
 
 @Controller('auth')
 export class AuthController {
@@ -33,6 +35,17 @@ export class AuthController {
   @Get('check')
   @ApiBearerAuth()
   getCheck(@Req() req:AuthRequest) {
+    return req.user;
+  }
+
+  @UseGuards(AuthLoginTokenGuard, RolesGuard)
+  @Get('admin-check')
+  @ApiBearerAuth()
+  @Roles('ADMIN')
+  @ApiOkResponse({description: 'ADMIN 권한이 확인되었습니다.'})
+  @ApiUnauthorizedResponse({description: '로그인이 필요합니다.'})
+  @ApiForbiddenResponse({description: '권한이 없습니다.'})
+  getAdminCheck(@Req() req:AuthRequest) {
     return req.user;
   }
 
