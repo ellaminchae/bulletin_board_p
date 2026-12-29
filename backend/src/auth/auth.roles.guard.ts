@@ -1,8 +1,10 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { ROLES_KEY } from "./roles.decorator";
 import { PrismaService } from "@src/prisma/prisma.service"
 import { Role } from "@src/generated/prisma/enums";
+import { BulletinBoardException } from "@src/common/bulletinboard-exception.class";
+import { BulletinBoardErrorCode } from "@src/common/bulletinboard-error-code";
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -24,9 +26,9 @@ export class RolesGuard implements CanActivate {
         if (!requireRole) return true;
 
         const {user} = context.switchToHttp().getRequest();
-        if (!user) throw new UnauthorizedException(`토큰을 제공해주세요!`);
+        if (!user) throw new BulletinBoardException(BulletinBoardErrorCode.UNAUTHORIZED);
         const found = await this.prismaService.user.findUnique({ where: { id: user.sub }, select: { role: true } });
-        if(!found || found.role !== requireRole) throw new ForbiddenException(`이 작업을 수행할 권한이 없습니다.`);
+        if(!found || found.role !== requireRole) throw new BulletinBoardException(BulletinBoardErrorCode.FORBIDDEN);
         return true;
     }
 }

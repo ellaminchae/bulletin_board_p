@@ -38,7 +38,12 @@ export const BulletinBoardErrorCode = {
     name: 'CURRENT_PASSWORD_MISMATCH',
     status: 400,
     message: '현재 비밀번호가 올바르지 않습니다.'
-  }
+  },
+  FORBIDDEN: {
+    name: 'FORBIDDEN',
+    status: 403,
+    message: '권한이 없습니다.'
+  },
 } as const;
 
 export type BulletinBoardErrorCodeKey = keyof typeof BulletinBoardErrorCode;
