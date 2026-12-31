@@ -5,20 +5,13 @@ import { ValidationPipe } from '@nestjs/common';
 import { ValidationError } from 'class-validator';
 import { BulletinBoardSuccessInterceptor } from '@src/common/bulletinboard-success.interceptor';
 import { BulletinBoardExceptionFilter } from '@src/common/bulletinboard-exception.filter';
-import { WinstonModule } from 'nest-winston';
 import { AppConfigService } from './config/app-config.service';
 import { BulletinBoardValidationException } from './common/bulletinboard-validation-exception.class';
-import { logRecordFile } from './log.record.file';
-import { consoleRecord } from './console.record'
+import { logger } from './logger.record';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
-    logger: WinstonModule.createLogger({
-      transports: [
-        consoleRecord,
-        logRecordFile,
-      ],
-    }),
+    logger: logger
   });
   const appconfigService = app.get(AppConfigService); //창구
   const port = appconfigService.port; //설정값으로 port번호를 변경하려고 변수로 .env에서 포트번호를 전달받는다.
