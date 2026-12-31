@@ -42,3 +42,13 @@ model RefreshToken {
   userId        Int
   user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
+
+model Category {
+  id            Int      @id  @default(autoincrement())
+  name          String   @unique
+  createdAt     DateTime @default(now())
+  commentsOk    Boolean  @default(true)
+  attachOk      Boolean  @default(false)
+  basicBoard    Boolean  @default(false)
+  updatedAt     DateTime @updatedAt
+}
